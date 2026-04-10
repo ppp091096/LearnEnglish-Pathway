@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f0e8">
+<title>Vocab · Learn v8</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ──────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f5f0e8;--card:#fffdf8;--card2:#f9f5ee;
+  --border:#e2dbd0;--border2:#d4ccc0;
+  --ink:#1a1714;--ink2:#4a4540;--ink3:#8c857c;
+  --blue:#2a6fdb;--blue-bg:#eef3fc;--blue-dim:rgba(42,111,219,.12);
+  --green:#1a8a4a;--green-bg:#e8f7ee;--green-border:#7ed4a0;--green-dim:rgba(26,138,74,.1);
+  --red:#c0392b;--red-bg:#fdf0ee;--red-border:#f0a090;--red-dim:rgba(192,57,43,.1);
+  --orange:#b85c00;--orange-bg:#fdf3e8;
+  --gold:#c8890a;--gold-bg:#fef8e8;
+  --mono:'DM Mono',monospace;--serif:'Fraunces',serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+  --r:4px;
+}
+html{height:100%;background:var(--bg)}
+body{min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--serif);overscroll-behavior:none}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+#root{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(var(--sat)+.5rem) calc(var(--sar)+.75rem) calc(var(--sab)+1.5rem) calc(var(--sal)+.75rem)}
+.card{width:100%;max-width:580px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 2px 0 var(--border2),0 8px 32px rgba(0,0,0,.06)}
+
+/* ── HEADER ─────────────────────────────────────────── */
+.header{padding:.75rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.6rem;min-height:48px}
+.logo{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:.1em;text-transform:uppercase;flex-shrink:0}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.q-pill{font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap}
+.batch-pill{font-family:var(--mono);font-size:10px;color:var(--orange);background:var(--orange-bg);padding:2px 8px;border-radius:99px;border:1px solid #f0d0a0;white-space:nowrap}
+.score-badges{display:flex;gap:4px}
+.badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;border:1px solid;white-space:nowrap}
+.badge.ok{color:var(--green);border-color:#b8e8cb;background:var(--green-bg)}
+.badge.no{color:var(--red);border-color:#f0c8c4;background:var(--red-bg)}
+
+/* ── PROGRESS DUAL ──────────────────────────────────── */
+.prog-wrap{display:flex;flex-direction:column;gap:2px;padding:6px 1rem 0}
+.prog-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--ink3);margin-bottom:2px}
+.prog-track{height:4px;background:var(--border);border-radius:99px;overflow:hidden}
+.prog-fill{height:4px;border-radius:99px;transition:width .4s ease}
+.prog-fill.global{background:linear-gradient(90deg,var(--blue),#6ea8fb)}
+.prog-fill.batch{background:var(--green)}
+.prog-divider{height:1px;background:var(--border);margin:6px 0 0}
+
+/* ── QUESTION AREA ──────────────────────────────────── */
+.q-area{padding:1.1rem 1rem .2rem}
+.q-tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:5px;margin-bottom:.75rem;padding:3px 8px;border-radius:3px;border:1px solid}
+.q-tag.mcq{color:var(--blue);border-color:#c0d4f5;background:var(--blue-bg)}
+.q-tag.type{color:var(--orange);border-color:#f0d8b8;background:var(--orange-bg)}
+.q-tag.review{color:var(--gold);border-color:#f0d890;background:var(--gold-bg)}
+.word-en{font-size:clamp(1.4rem,6.5vw,2.2rem);font-weight:500;font-style:italic;color:var(--ink);letter-spacing:-.02em;line-height:1.1;margin-bottom:.3rem;word-break:break-word}
+.word-vn{font-family:var(--serif);font-size:12px;font-style:italic;color:var(--green);margin-bottom:.25rem;font-weight:300}
+.word-ipa{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-bottom:.9rem}
+.meaning-display{font-size:clamp(13px,3.4vw,15px);color:var(--ink);line-height:1.75;margin-bottom:1.1rem;font-weight:300}
+
+/* ── MCQ OPTIONS ────────────────────────────────────── */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 1rem}
+.opt{background:var(--card2);border:1px solid var(--border);color:var(--ink);border-radius:var(--r);padding:clamp(10px,2.8vw,13px) clamp(8px,2.5vw,12px);font-size:clamp(12px,3vw,13px);font-family:var(--serif);font-weight:300;line-height:1.5;text-align:left;cursor:pointer;transition:background .12s,border-color .12s;user-select:none;-webkit-user-select:none;min-height:44px}
+.opt:active:not(:disabled){background:#ece7dc}
+.opt.ok{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+.opt.no{background:var(--red-bg);border-color:var(--red-border);color:var(--red);text-decoration:line-through}
+.opt.show-ok{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+
+/* ── CORRECT REVEAL ─────────────────────────────────── */
+.correct-reveal{display:none;margin:7px 1rem 0;padding:9px 12px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--r)}
+.correct-reveal.visible{display:block}
+.correct-reveal-label{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);opacity:.7;margin-bottom:3px}
+.correct-reveal-text{font-size:clamp(12px,3vw,13px);font-family:var(--serif);font-weight:300;line-height:1.5;color:var(--green)}
+
+/* ── TYPE INPUT ─────────────────────────────────────── */
+.type-wrap{padding:0 1rem;display:flex;flex-direction:column;gap:9px}
+.inp{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:13px 16px;font-size:16px;font-family:var(--serif);color:var(--ink);text-align:center;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.inp::placeholder{color:var(--ink3);font-style:italic}
+.inp:focus{border-color:var(--blue)}
+.inp.ok{border-color:var(--green-border);background:var(--green-bg);color:var(--green)}
+.inp.no{border-color:var(--red-border);background:var(--red-bg);color:var(--red)}
+.type-actions{display:flex;gap:8px}
+.btn-hint{flex:1;background:transparent;border:1px solid var(--border);color:var(--ink3);border-radius:var(--r);padding:12px 8px;font-size:12px;font-family:var(--mono);cursor:pointer;transition:all .12s;min-height:44px;user-select:none;-webkit-user-select:none}
+.btn-hint:active:not(:disabled){background:var(--card2)}
+.btn-hint:disabled{opacity:.35;cursor:default}
+.btn-check{flex:2;background:var(--ink);border:none;color:var(--bg);border-radius:var(--r);padding:12px;font-size:13px;font-weight:500;font-family:var(--mono);cursor:pointer;letter-spacing:.04em;transition:background .12s;min-height:44px;user-select:none;-webkit-user-select:none}
+.btn-check:active{background:#3a3530}
+.type-correct-reveal{display:none;padding:9px 12px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--r);font-size:clamp(12px,3vw,13px);font-family:var(--serif);font-weight:300;color:var(--green);text-align:center;line-height:1.5}
+.type-correct-reveal.visible{display:block}
+
+/* ── FEEDBACK + AUTO BAR ────────────────────────────── */
+.feedback-row{min-height:18px;padding:.35rem 1rem .15rem;font-family:var(--mono);font-size:11px;text-align:center}
+.feedback-row.ok{color:var(--green)}.feedback-row.no{color:var(--red)}
+.auto-bar{height:2px;background:var(--border);margin:0 1rem .7rem;border-radius:99px;overflow:hidden}
+.auto-fill{height:2px;border-radius:99px;transition:width linear}
+.auto-fill.ok{background:var(--green)}.auto-fill.no{background:var(--red)}
+
+/* ── SCORE STRIP ────────────────────────────────────── */
+.score-strip{padding:.65rem 1rem;border-top:1px solid var(--border);display:flex;gap:1rem;font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.sc-item{display:flex;align-items:center;gap:4px}
+.sc-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.sc-dot.ok{background:var(--green)}.sc-dot.no{background:var(--red)}.sc-dot.pend{background:var(--border2)}
+.sc-val{color:var(--ink2)}
+
+/* ══════════════════════════════════════════════════════
+   BATCH SUMMARY SCREEN
+══════════════════════════════════════════════════════ */
+.batch-summary{padding:1.2rem 1rem 1rem}
+.bs-header{text-align:center;margin-bottom:1.2rem}
+.bs-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:3px;border:1px solid;margin-bottom:.7rem}
+.bs-badge.perfect{color:var(--green);border-color:var(--green-border);background:var(--green-bg)}
+.bs-badge.hasWrong{color:var(--orange);border-color:#f0d0a0;background:var(--orange-bg)}
+.bs-title{font-size:clamp(1.1rem,5vw,1.4rem);font-weight:500;font-style:italic;color:var(--ink);margin-bottom:.25rem}
+.bs-score{font-family:var(--mono);font-size:2.2rem;font-weight:500;color:var(--blue);line-height:1}
+.bs-sub{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:.3rem}
+
+/* answer log list */
+.bs-list{display:flex;flex-direction:column;gap:5px;margin-bottom:1rem}
+.bs-item{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:var(--r);border:1px solid}
+.bs-item.ok{background:var(--green-dim);border-color:var(--green-border)}
+.bs-item.no{background:var(--red-dim);border-color:var(--red-border)}
+.bs-icon{font-family:var(--mono);font-size:12px;flex-shrink:0;margin-top:1px;font-weight:500}
+.bs-item.ok .bs-icon{color:var(--green)}
+.bs-item.no .bs-icon{color:var(--red)}
+.bs-word{font-size:13px;font-weight:500;font-style:italic;color:var(--ink)}
+.bs-ipa{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.bs-vn{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:.05em;text-transform:uppercase;margin-top:1px}
+.bs-meaning{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.bs-wrong-answer{font-family:var(--mono);font-size:10px;color:var(--red);margin-top:2px}
+
+/* batch action buttons */
+.bs-actions{display:flex;flex-direction:column;gap:8px}
+.btn-review{background:var(--gold-bg);border:1px solid #f0d060;color:var(--gold);border-radius:var(--r);padding:13px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;transition:all .12s;min-height:48px;user-select:none;-webkit-user-select:none;text-align:center;width:100%}
+.btn-review:active{background:#fef0c0}
+.btn-next-batch{background:var(--ink);border:none;color:var(--bg);border-radius:var(--r);padding:13px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;transition:background .12s;min-height:48px;user-select:none;-webkit-user-select:none;width:100%}
+.btn-next-batch:active{background:#3a3530}
+.btn-next-batch:disabled{opacity:.4;cursor:default}
+
+/* review note */
+.review-note{font-family:var(--mono);font-size:11px;color:var(--orange);text-align:center;padding:.5rem;background:var(--orange-bg);border:1px solid #f0d0a0;border-radius:var(--r);margin-bottom:.7rem}
+
+/* ══════════════════════════════════════════════════════
+   START SCREEN
+══════════════════════════════════════════════════════ */
+.screen-start{padding:2rem 1rem;text-align:center}
+.start-title{font-size:clamp(1.3rem,6vw,2rem);font-weight:500;font-style:italic;color:var(--ink);margin-bottom:.5rem;letter-spacing:-.02em}
+.start-sub{font-size:11px;color:var(--ink3);font-family:var(--mono);line-height:1.9;margin-bottom:1.6rem}
+.start-stats{display:flex;justify-content:center;gap:.7rem;margin-bottom:1.6rem;flex-wrap:wrap}
+.stat-box{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:.65rem .9rem;text-align:center;min-width:75px}
+.stat-num{font-family:var(--mono);font-size:1.3rem;font-weight:500;color:var(--blue)}
+.stat-lbl{font-family:var(--mono);font-size:9px;color:var(--ink3);margin-top:3px;letter-spacing:.05em;text-transform:uppercase}
+.btn-start{background:var(--ink);border:none;color:var(--bg);border-radius:var(--r);padding:14px 40px;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.06em;cursor:pointer;transition:background .12s;min-height:48px;user-select:none;-webkit-user-select:none}
+.btn-start:active{background:#3a3530}
+
+/* ══════════════════════════════════════════════════════
+   FINAL RESULT SCREEN
+══════════════════════════════════════════════════════ */
+.screen-result{padding:1.5rem 1rem}
+.res-top{text-align:center;margin-bottom:1.3rem}
+.res-score{font-family:var(--mono);font-size:clamp(2rem,10vw,3rem);font-weight:500;color:var(--blue);line-height:1}
+.res-pct{font-family:var(--mono);font-size:12px;color:var(--ink3);margin-top:.3rem}
+.res-grade{font-size:clamp(.85rem,3vw,1rem);font-style:italic;color:var(--ink2);margin-top:.3rem}
+.res-chips{display:flex;justify-content:center;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
+.res-chip{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;border:1px solid var(--border);color:var(--ink3)}
+.missed-head{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.6rem}
+.missed-list{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.missed-list::-webkit-scrollbar{width:3px}
+.missed-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+.mi{padding:9px 11px;border-bottom:1px solid var(--border);background:var(--card)}
+.mi:last-child{border-bottom:none}.mi:nth-child(even){background:var(--card2)}
+.mi-top{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.mi-word{font-size:13px;font-weight:500;font-style:italic;color:var(--ink)}
+.mi-ipa{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.mi-vn{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.mi-meaning{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.perfect-msg{text-align:center;font-size:14px;font-style:italic;color:var(--ink3);padding:2rem;border:1px dashed var(--border);border-radius:var(--r);margin-bottom:1rem}
+.res-actions{display:flex;gap:8px;margin-top:1rem}
+.btn-again{flex:1;background:var(--ink);border:none;color:var(--bg);border-radius:var(--r);padding:13px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.05em;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none}
+.btn-again:active{background:#3a3530}
+.btn-back{flex:1;background:transparent;border:1px solid var(--border);color:var(--ink2);border-radius:var(--r);padding:13px;font-family:var(--mono);font-size:12px;cursor:pointer;min-height:48px;user-select:none;-webkit-user-select:none}
+.btn-back:active{background:var(--card2)}
+
+/* ── RESPONSIVE ─────────────────────────────────────── */
+@media(max-width:380px){
+  .opts{gap:6px}.opt{font-size:11px;padding:9px 7px}.word-en{font-size:1.35rem}
+  .header,.q-area,.screen-start,.screen-result,.batch-summary{padding-left:.8rem;padding-right:.8rem}
+  .opts,.type-wrap,.correct-reveal,.auto-bar,.feedback-row,.score-strip,.prog-wrap{padding-left:.8rem;padding-right:.8rem}
+  .correct-reveal,.auto-bar{margin-left:.8rem;margin-right:.8rem}
+  .score-strip{gap:.7rem}.start-stats{gap:.5rem}
+}
+@media(min-width:381px) and (max-width:480px){.word-en{font-size:1.7rem}}
+@media(min-width:481px){
+  #root{padding-top:calc(var(--sat)+1rem);padding-bottom:calc(var(--sab)+1.5rem)}
+  .q-area{padding:1.3rem 1.2rem .2rem}
+  .opts,.type-wrap,.correct-reveal,.feedback-row,.score-strip,.prog-wrap{padding-left:1.2rem;padding-right:1.2rem}
+  .correct-reveal,.auto-bar{margin-left:1.2rem;margin-right:1.2rem}
+  .batch-summary{padding:1.4rem 1.2rem 1.2rem}
+}
+@media(min-aspect-ratio:9/19){.screen-start{padding:2.5rem 1rem}}
+@media(max-height:500px) and (orientation:landscape){
+  .screen-start{padding:1rem}.start-title{font-size:1.1rem;margin-bottom:.2rem}
+  .start-sub{margin-bottom:.8rem}.start-stats{margin-bottom:.8rem}
+  .q-area{padding:.6rem 1rem .1rem}.word-en{font-size:1.2rem}
+  .score-strip{padding:.4rem 1rem}.missed-list{max-height:120px}
+}
+</style>
+</head>
+<body>
+<div id="root"><div class="card" id="card"></div></div>
+<script>
+// ╔══════════════════════════════════════════════════════╗
+// ║         📝 DANH SÁCH TỪ VỰNG — CHỈNH SỬA TẠI ĐÂY  ║
+// ║  word    : từ tiếng Anh                              ║
+// ║  reading : phiên âm IPA                              ║
+// ║  vn      : nghĩa tiếng Việt                          ║
+// ║  meaning : định nghĩa tiếng Anh                      ║
+// ╚══════════════════════════════════════════════════════╝
+const VOCAB = [
+  {"word":"large-scale","reading":"/ˌlɑːdʒˈskeɪl/","vn":"quy mô lớn","meaning":"very big and involving many people or places"},
+  {"word":"casualty","reading":"/ˈkæʒ.u.əl.ti/","vn":"thương vong","meaning":"a person who is killed or injured in an accident or war"},
+  {"word":"reservist","reading":"/rɪˈzɜː.vɪst/","vn":"lính dự bị","meaning":"a soldier who is not full-time but can be called to serve in the army"},
+  {"word":"launch","reading":"/lɔːntʃ/","vn":"phóng / triển khai","meaning":"to send something out, such as a new ship into the water or a spacecraft into space"},
+  {"word":"air strike","reading":"/ˈeə straɪk/","vn":"không kích","meaning":"an attack made by aircraft"},
+  {"word":"nuclear","reading":"/ˈnjuː.kli.ər/","vn":"hạt nhân","meaning":"being or using the power produced when the nucleus of an atom is divided or joined to another nucleus"},
+  {"word":"operation","reading":"/ˌɒp.ərˈeɪ.ʃən/","vn":"chiến dịch / hoạt động","meaning":"the way that parts of a machine or system work together, or the process of making parts of a machine or system work together"},
+  {"word":"major","reading":"/ˈmeɪ.dʒər/","vn":"lớn / quan trọng","meaning":"more important, bigger, or more serious than others of the same type"},
+  {"word":"combat","reading":"/ˈkɒm.bæt/","vn":"giao tranh","meaning":"a fight, especially during a war"},
+  {"word":"missile","reading":"/ˈmɪs.aɪl/","vn":"tên lửa","meaning":"a flying weapon that has its own engine so that it can travel a long distance before exploding at the place that it has been aimed at"},
+  {"word":"announcement","reading":"/əˈnaʊns.mənt/","vn":"thông báo","meaning":"something that someone says officially, giving information about something"},
+  {"word":"political","reading":"/pəˈlɪt.ɪ.kəl/","vn":"chính trị","meaning":"relating to politics"},
+  {"word":"military","reading":"/ˈmɪl.ɪ.tər.i/","vn":"quân sự","meaning":"relating to or belonging to the armed forces"},
+  {"word":"revolution","reading":"/ˌrev.əˈluː.ʃən/","vn":"cách mạng","meaning":"a change in the way a country is governed, usually to a different political system and often using violence or war"},
+  {"word":"conflict","reading":"/ˈkɒn.flɪkt/","vn":"xung đột","meaning":"an active disagreement between people with opposing opinions or principles"},
+  {"word":"tension","reading":"/ˈten.ʃən/","vn":"căng thẳng","meaning":"a feeling of fear or anger between two groups of people who do not trust each other"},
+  {"word":"negotiation","reading":"/nɪˌɡəʊ.ʃiˈeɪ.ʃən/","vn":"đàm phán","meaning":"the process of discussing something with someone in order to reach an agreement with them, or the discussions themselves"},
+  {"word":"electric car","reading":"/ɪˈlek.trɪk kɑːr/","vn":"xe điện","meaning":"a car that uses electricity stored in a battery instead of fuel"},
+  {"word":"petrol","reading":"/ˈpet.rəl/","vn":"xăng","meaning":"a fuel made from oil that powers many cars"},
+  {"word":"diesel","reading":"/ˈdiː.zəl/","vn":"dầu diesel","meaning":"a type of fuel similar to petrol, often used by larger vehicles"},
+  {"word":"battery","reading":"/ˈbæt.ər.i/","vn":"pin / ắc quy","meaning":"a device that stores electricity for later use"},
+  {"word":"exhaust gases","reading":"/ɪɡˈzɔːst ˈɡæsɪz/","vn":"khí thải","meaning":"gases released from a car when fuel is burned"},
+  {"word":"pollution","reading":"/pəˈluː.ʃən/","vn":"ô nhiễm","meaning":"harmful substances that make air, water, or land dirty"},
+  {"word":"climate change","reading":"/ˈklaɪ.mət tʃeɪndʒ/","vn":"biến đổi khí hậu","meaning":"long-term changes in Earth's weather and temperature"},
+  {"word":"charging point","reading":"/ˈtʃɑː.dʒɪŋ pɔɪnt/","vn":"trạm sạc","meaning":"a place where an electric car can be plugged in to get electricity"},
+  {"word":"rumble","reading":"/ˈrʌm.bəl/","vn":"phát ra tiếng ầm ầm","meaning":"to make a continuous low sound"},
+  {"word":"puff","reading":"/pʌf/","vn":"thổi ra (khói/hơi)","meaning":"to blow out in clouds, or make steam or smoke do this"},
+  {"word":"breath","reading":"/breθ/","vn":"hơi thở","meaning":"the air that goes into and out of your lungs"},
+  {"word":"pedal","reading":"/ˈped.əl/","vn":"bàn đạp","meaning":"a small part of a machine or object that is pushed down with the foot to operate or move the machine or object"},
+  {"word":"repair shop","reading":"/rɪˈpeə(r) ʃɒp/","vn":"cửa hàng sửa chữa","meaning":"a shop where you can take broken machines such as televisions, computers, telephones, etc to be repaired"},
+  {"word":"particularly","reading":"/pəˈtɪk.jə.lə.li/","vn":"đặc biệt","meaning":"especially, or more than usual"},
+  {"word":"encourage","reading":"/ɪnˈkʌr.ɪdʒ/","vn":"khuyến khích","meaning":"to make someone more likely to do something, or to make something more likely to happen"},
+  {"word":"survival","reading":"/səˈvaɪ.vəl/","vn":"sự sống sót","meaning":"the fact of a person, organization, etc. continuing to live or exist"},
+  {"word":"theory","reading":"/ˈθɪə.ri/","vn":"lý thuyết","meaning":"an idea that explains something"},
+  {"word":"menopause","reading":"/ˈmen.ə.pɔːz/","vn":"mãn kinh","meaning":"the time in a person's life when they gradually stop having periods (= blood flow from the uterus each month)"},
+  {"word":"reproduction","reading":"/ˌriː.prəˈdʌk.ʃən/","vn":"sinh sản","meaning":"the process of having babies, producing young, or producing new plants"},
+  {"word":"childbirth","reading":"/ˈtʃaɪld.bɜːθ/","vn":"sinh con","meaning":"the act of giving birth to a baby"},
+  {"word":"hypothesis","reading":"/haɪˈpɒθ.ə.sɪs/","vn":"giả thuyết","meaning":"an idea or explanation for something that is based on known facts but has not yet been proved"},
+  {"word":"weather","reading":"/ˈweð.ər/","vn":"thời tiết","meaning":"the conditions outside, such as rain, snow, heat, or wind"},
+  {"word":"season","reading":"/ˈsiː.zən/","vn":"mùa","meaning":"a time of year with typical weather, such as summer or winter"},
+  {"word":"flooding","reading":"/ˈflʌd.ɪŋ/","vn":"lũ lụt","meaning":"a situation in which an area is covered with water, especially from rain"},
+  {"word":"extreme","reading":"/ɪkˈstriːm/","vn":"cực đoan / khắc nghiệt","meaning":"very unusual or much stronger than normal"},
+  {"word":"drought","reading":"/draʊt/","vn":"hạn hán","meaning":"a long period with very little or no rain"},
+  {"word":"bushfires","reading":"/ˈbʊʃ.faɪəz/","vn":"cháy rừng","meaning":"large fires that spread quickly through dry land and vegetation"},
+  {"word":"temperature","reading":"/ˈtem.prə.tʃər/","vn":"nhiệt độ","meaning":"hw hot or cold something is"},
+  {"word":"else","reading":"/els/","vn":"khác / ngoài ra","meaning":"used after words beginning with any-, every-, no-, and some-, or after how, what, where, who, why, but not which, to mean 'other', 'another', 'different', 'extra'"},
+  {"word":"heat","reading":"/hiːt/","vn":"nhiệt / sức nóng","meaning":"the quality of being hot or warm, or the temperature of something"},
+  {"word":"Equator","reading":"/ɪˈkweɪ.tər/","vn":"xích đạo","meaning":"an imaginary line drawn around the middle of the earth an equal distance from the North Pole and the South Pole"},
+  {"word":"Pole","reading":"/pəʊl/","vn":"cực (trái đất)","meaning":"either of the two points at the most northern and most southern ends of the earth, around which the earth turns"},
+  {"word":"desert","reading":"/ˈdez.ət/","vn":"sa mạc","meaning":"an area, often covered with sand or rocks, where there is very little rain and not many plants"},
+  {"word":"behave","reading":"/bɪˈheɪv/","vn":"cư xử / hoạt động","meaning":"to act in a particular way"},
+  {"word":"region","reading":"/ˈriː.dʒən/","vn":"khu vực","meaning":"a particular area or part of the world, or any of the large official areas into which a country is divided"},
+  {"word":"crop","reading":"/krɒp/","vn":"mùa màng / cây trồng","meaning":"(the total amount collected of) a plant such as a grain, fruit, or vegetable grown in large amounts"},
+  {"word":"predictable","reading":"/prɪˈdɪk.tə.bəl/","vn":"có thể dự đoán","meaning":"something that is predictable happens in a way or at a time that you know about before it happens"},
+  {"word":"typhoon","reading":"/taɪˈfuːn/","vn":"bão nhiệt đới","meaning":"a violent wind that has a circular movement, found in the West Pacific Ocean"},
+  {"word":"unnecessary","reading":"/ʌnˈnes.ə.ser.i/","vn":"không cần thiết","meaning":"not needed or wanted, or more than is needed or wanted"},
+  {"word":"tractor","reading":"/ˈtræk.tər/","vn":"máy kéo","meaning":"a motor vehicle with large back wheels and thick tyres, used on farms for pulling machinery"},
+  {"word":"strike","reading":"/straɪk/","vn":"đình công","meaning":"to refuse to continue working because of an argument with an employer about working conditions, pay levels, or job losses"},
+  {"word":"consumer","reading":"/kənˈsjuː.mər/","vn":"người tiêu dùng","meaning":"a person who buys goods or services for their own use"},
+  {"word":"wiggle","reading":"/ˈwɪɡ.əl/","vn":"lắc lư / ngọ nguậy","meaning":"a small, quick movement up and down and/or from side to side"},
+  {"word":"tariff","reading":"/ˈtær.ɪf/","vn":"thuế quan","meaning":"a tax on goods entering a country"},
+  {"word":"enact","reading":"/ɪˈnækt/","vn":"ban hành (luật)","meaning":"to put something into action, especially to make something law"},
+  {"word":"assume","reading":"/əˈsjuːm/","vn":"giả định / cho rằng","meaning":"to accept something to be true without question or proof"},
+  {"word":"persistent","reading":"/pəˈsɪs.tənt/","vn":"dai dẳng / bền bỉ","meaning":"lasting for a long time or difficult to get rid of"},
+  {"word":"reassurance","reading":"/ˌriː.əˈʃɔː.rəns/","vn":"sự trấn an","meaning":"words of advice and comfort intended to make someone feel less worried"},
+  {"word":"benchmark","reading":"/ˈbentʃ.mɑːk/","vn":"tiêu chuẩn tham chiếu","meaning":"a level of quality that can be used as a standard when comparing other things"},
+  {"word":"facility","reading":"/fəˈsɪl.ə.ti/","vn":"cơ sở / tiện nghi","meaning":"a place, especially including buildings, where a particular activity happens"},
+  {"word":"crude","reading":"/kruːd/","vn":"thô sơ / chưa tinh chế","meaning":"simple and not skilfully done or made"},
+  {"word":"surcharge","reading":"/ˈsɜː.tʃɑːdʒ/","vn":"phụ phí","meaning":"to charge an extra amount"},
+  {"word":"determine","reading":"/dɪˈtɜː.mɪn/","vn":"xác định / quyết định","meaning":"to control or influence something directly, or to decide what will happen"},
+  {"word":"freight","reading":"/freɪt/","vn":"hàng hóa vận chuyển","meaning":"goods, but not passengers, that are carried from one place to another, by ship, aircraft, train, or truck, or the system of transporting these goods"},
+  {"word":"specifically","reading":"/spəˈsɪf.ɪ.kli/","vn":"cụ thể là","meaning":"for a particular reason, purpose, etc."},
+  {"word":"aisle","reading":"/aɪl/","vn":"lối đi (giữa các hàng ghế)","meaning":"a long, narrow space between rows of seats in an aircraft, theater, church, etc., or between the rows of shelves in a store"},
+  {"word":"retail","reading":"/ˈriː.teɪl/","vn":"bán lẻ","meaning":"the activity of selling goods to the public, usually in shops"},
+  {"word":"advisory","reading":"/ədˈvaɪ.zər.i/","vn":"tư vấn / khuyến nghị","meaning":"giving advice"},
+  {"word":"stockpile","reading":"/ˈstɒk.paɪl/","vn":"tích trữ","meaning":"to store a large supply of something for future use"},
+  {"word":"vulnerable","reading":"/ˈvʌl.nər.ə.bəl/","vn":"dễ bị tổn thương","meaning":"able to be easily physically or mentally hurt, influenced, or attacked"},
+  {"word":"spur","reading":"/spɜːr/","vn":"thúc đẩy","meaning":"to encourage an activity or development or make it happen faster"},
+  {"word":"levy","reading":"/ˈlev.i/","vn":"khoản thuế / phí","meaning":"an amount of money, such as a tax, that you have to pay to a government or organization"},
+  {"word":"ample","reading":"/ˈæm.pəl/","vn":"dồi dào / đủ dùng","meaning":"more than enough"},
+  {"word":"inventory","reading":"/ˈɪn.vən.tər.i/","vn":"danh sách hàng tồn kho","meaning":"a detailed list of all the things in a place"},
+  {"word":"undercover","reading":"/ˌʌn.dəˈkʌv.ər/","vn":"bí mật / nằm vùng","meaning":"working secretly using a false appearance in order to get information for the police or government"},
+  {"word":"Food Standards Agency","reading":"/fuːd ˈstæn.dədz ˈeɪ.dʒən.si/","vn":"Cơ quan tiêu chuẩn thực phẩm","meaning":"the British government organization responsible for food safety in the UK. It was set up in 2001. The Scottish branch was replaced by Food Standards Scotland in 2015."},
+  {"word":"food hygiene","reading":"/fuːd ˈhaɪ.dʒiːn/","vn":"vệ sinh an toàn thực phẩm","meaning":"guidelines used to describe handling, preparation, and storage of food"},
+  {"word":"confront","reading":"/kənˈfrʌnt/","vn":"đối mặt / đương đầu","meaning":"to challenge someone directly"},
+  {"word":"deception","reading":"/dɪˈsep.ʃən/","vn":"sự lừa dối","meaning":"hiding the truth"},
+  {"word":"investigation","reading":"/ɪnˌves.tɪˈɡeɪ.ʃən/","vn":"cuộc điều tra","meaning":"the act or process of examining a crime, problem, statement, etc. carefully, especially to discover the truth"},
+  {"word":"inaccurate","reading":"/ɪnˈæk.jə.rət/","vn":"không chính xác","meaning":"not completely correct or exact, or not able to do something correctly or exactly"},
+  {"word":"ensure","reading":"/ɪnˈʃɔːr/","vn":"đảm bảo","meaning":"to make something certain to happen"},
+  {"word":"reveal","reading":"/rɪˈviːl/","vn":"tiết lộ / phơi bày","meaning":"to make known or show something that is surprising or that was previously secret"},
+  {"word":"fraud","reading":"/frɔːd/","vn":"gian lận / lừa đảo","meaning":"the crime of getting money by deceiving people"},
+  {"word":"intentionally","reading":"/ɪnˈten.ʃən.əl.i/","vn":"cố ý","meaning":"in a planned or intended way"},
+  {"word":"remain","reading":"/rɪˈmeɪn/","vn":"ở lại / vẫn còn","meaning":"to stay in the same place or in the same condition"},
+  {"word":"deliberate","reading":"/dɪˈlɪb.ər.ət/","vn":"cố ý / có chủ đích","meaning":"(often of something bad) intentional or planned"},
+  {"word":"misleading","reading":"/ˌmɪsˈliː.dɪŋ/","vn":"gây hiểu nhầm","meaning":"causing someone to believe something that is not true"},
+  {"word":"dedicated","reading":"/ˈded.ɪ.keɪ.tɪd/","vn":"tận tâm / cống hiến","meaning":"working very hard at what you do because you care a lot about it"},
+  {"word":"prior","reading":"/ˈpraɪ.ər/","vn":"trước đó","meaning":"existing or happening before something else or before a particular time"},
+  {"word":"reunion","reading":"/ˌriːˈjuː.njən/","vn":"cuộc đoàn tụ","meaning":"a social event for people who have not seen each other for a long time to meet again"},
+  {"word":"renowned","reading":"/rɪˈnaʊnd/","vn":"nổi tiếng / danh tiếng","meaning":"famous for something; known and admired by many people"},
+  {"word":"simultaneously","reading":"/ˌsɪm.əlˈteɪ.ni.əs.li/","vn":"đồng thời","meaning":"at the same time"},
+  {"word":"mandatory","reading":"/ˈmæn.də.tər.i/","vn":"bắt buộc","meaning":"required by a rule or law; not optional"},
+  {"word":"anticipate","reading":"/ænˈtɪs.ɪ.peɪt/","vn":"dự đoán / chuẩn bị trước","meaning":"to expect something to happen and often to prepare for it"},
+  {"word":"predominantly","reading":"/prɪˈdɒm.ɪ.nənt.li/","vn":"chủ yếu là","meaning":"mainly or mostly"},
+  {"word":"phenomenon","reading":"/fəˈnɒm.ɪ.nən/","vn":"hiện tượng","meaning":"something that exists and can be seen, felt, tasted, etc., especially something unusual or interesting"},
+  {"word":"anthem","reading":"/ˈæn.θəm/","vn":"bài quốc ca / bài hát chính thức","meaning":"a song that has special importance for a country, organization, or group and is sung on special occasions"},
+  {"word":"precede","reading":"/prɪˈsiːd/","vn":"đến trước / xảy ra trước","meaning":"to happen or exist before something else, or to come before something or someone in order"},
+  {"word":"flooded","reading":"/ˈflʌd.ɪd/","vn":"ngập lụt / tràn ngập","meaning":"filled or covered with a large amount of water, or overwhelmed with a large amount of something"},
+  {"word":"inspiration","reading":"/ˌɪn.spɪˈreɪ.ʃən/","vn":"nguồn cảm hứng","meaning":"someone or something that gives you new ideas or makes you want to do something"},
+  {"word":"incorporate","reading":"/ɪnˈkɔː.pər.eɪt/","vn":"kết hợp / đưa vào","meaning":"to include something as part of a larger thing"},
+  {"word":"accessories","reading":"/əkˈses.ər.iz/","vn":"phụ kiện","meaning":"extra things that are not necessary but are attractive or useful, especially with clothes or equipment"},
+  {"word":"ornate","reading":"/ɔːˈneɪt/","vn":"cầu kỳ / trang trí rườm rà","meaning":"having a lot of complicated decoration"},
+  {"word":"symbolic","reading":"/sɪmˈbɒl.ɪk/","vn":"mang tính biểu tượng","meaning":"representing something important, often without using words"},
+  {"word":"pouch","reading":"/paʊtʃ/","vn":"túi nhỏ","meaning":"a small bag made of cloth, leather, or plastic, used for carrying small objects"},
+  {"word":"merchandise","reading":"/ˈmɜː.tʃən.daɪs/","vn":"hàng hóa","meaning":"goods that are bought and sold, especially in a shop"},
+  {"word":"venue","reading":"/ˈven.juː/","vn":"địa điểm tổ chức","meaning":"the place where a public event or meeting happens"},
+  {"word":"camaraderie","reading":"/ˌkæm.əˈrɑː.dər.i/","vn":"tình đồng đội / tinh thần đoàn kết","meaning":"a friendly feeling that people in a group have for each other"},
+  {"word":"ethic","reading":"/ˈeθ.ɪk/","vn":"đạo đức / nguyên tắc đạo đức","meaning":"a set of moral principles that influence how people behave and what they believe is right"},
+  {"word":"hiatus","reading":"/haɪˈeɪ.təs/","vn":"gián đoạn / tạm dừng","meaning":"a short pause in which nothing happens or is done, especially in work or an activity"},
+  {"word":"initiative","reading":"/ɪˈnɪʃ.ə.tɪv/","vn":"sáng kiến / chương trình mới","meaning":"a new plan or process to achieve something or solve a problem"},
+  {"word":"trajectory","reading":"/trəˈdʒek.tər.i/","vn":"quỹ đạo / chiều hướng phát triển","meaning":"the curved path that an object follows as it moves through the air, or the way in which a process or event develops over time)"},
+  {"word":"scandal","reading":"/ˈskæn.dəl/","vn":"bê bối","meaning":"a situation where many people are shocked or angry because someone did something wrong or dishonest"},
+  {"word":"blur","reading":"/blɜːr/","vn":"làm mờ","meaning":"to make something unclear or difficult to see"},
+  {"word":"contractor","reading":"/kənˈtræk.tər/","vn":"nhà thầu","meaning":"a person or company that does work for another company"},
+  {"word":"violate","reading":"/ˈvaɪ.ə.leɪt/","vn":"vi phạm","meaning":"to break or not obey a law, rule, or agreement"},
+  {"word":"contain","reading":"/kənˈteɪn/","vn":"chứa đựng / bao gồm","meaning":"to have something inside or include something as a part"},
+  {"word":"permission","reading":"/pəˈmɪʃ.ən/","vn":"sự cho phép","meaning":"the act of allowing someone to do something, or the right to do it, usually officially"},
+  {"word":"lawsuit","reading":"/ˈlɔː.suːt/","vn":"vụ kiện","meaning":"a legal case in a court where one person or organization sues another"},
+  {"word":"footage","reading":"/ˈfʊt.ɪdʒ/","vn":"đoạn phim / tư liệu video","meaning":"recorded film or video of an event or scene"},
+  {"word":"monument","reading":"/ˈmɒn.jə.mənt/","vn":"tượng đài / công trình kỷ niệm","meaning":"a structure or building that is built to honour a special person or event"},
+  {"word":"equinox","reading":"/ˈiː.kwɪ.nɒks/","vn":"xuân phân / thu phân","meaning":"the time when day and night are nearly equal in length"},
+  {"word":"hemisphere","reading":"/ˈhem.ɪ.sfɪər/","vn":"bán cầu","meaning":"half of the Earth"},
+  {"word":"tilt","reading":"/tɪlt/","vn":"độ nghiêng / nghiêng","meaning":"when something is slanted or leaning to one side"},
+  {"word":"orbit","reading":"/ˈɔː.bɪt/","vn":"quỹ đạo / quay quanh","meaning":"to follow a curved path around a planet or star"},
+  {"word":"bloom","reading":"/bluːm/","vn":"nở rộ / phát triển","meaning":"to grow or develop successfully"},
+  {"word":"renewal","reading":"/rɪˈnjuː.əl/","vn":"tái sinh / đổi mới","meaning":"a fresh start or beginning again"},
+  {"word":"inflammation","reading":"/ˌɪn.fləˈmeɪ.ʃən/","vn":"viêm","meaning":"a painful, often red and swollen condition of a part of your body, usually because of infection or injury"},
+  {"word":"acne","reading":"/ˈæk.ni/","vn":"mụn trứng cá","meaning":"a skin condition where a person gets many small red spots, usually on their face"},
+  {"word":"dermatologist","reading":"/ˌdɜː.məˈtɒl.ə.dʒɪst/","vn":"bác sĩ da liễu","meaning":"a special doctor who understands everything about the skin and helps people with skin problems"},
+  {"word":"complementary","reading":"/ˌkɒm.plɪˈmen.tər.i/","vn":"bổ sung / bổ trợ","meaning":"something that is used together with another thing to make it better or more complete"},
+  {"word":"trend","reading":"/trend/","vn":"xu hướng","meaning":"a general development or change in a situation or in the way that people behave"},
+  {"word":"therapy","reading":"/ˈθer.ə.pi/","vn":"liệu pháp","meaning":"treatment to help someone feel better or get better from an illness, especially after an operation or injury, or for a mental health problem"},
+  {"word":"treat","reading":"/triːt/","vn":"điều trị","meaning":"to give medical care to a person or try to cure an illness or injury"},
+  {"word":"wrinkle","reading":"/ˈrɪŋ.kəl/","vn":"nếp nhăn","meaning":"a small line or fold in your skin or on cloth, especially caused by age or by being crushed"},
+  {"word":"promote","reading":"/prəˈməʊt/","vn":"quảng bá / thúc đẩy","meaning":"to encourage people to like, buy, use, do, or support something"},
+  {"word":"medical","reading":"/ˈmed.ɪ.kəl/","vn":"y tế / y học","meaning":"connected with illness, injury, and their treatment"},
+  {"word":"skeptical","reading":"/ˈskep.tɪ.kəl/","vn":"hoài nghi","meaning":"having doubts about something that other people think is true or right"},
+  {"word":"wound","reading":"/wuːnd/","vn":"vết thương","meaning":"an injury in which the skin is cut or broken, especially by a weapon"},
+  {"word":"bulb","reading":"/bʌlb/","vn":"bóng đèn / củ","meaning":"a glass part of an electric light or thermometer that is rounded and contains the wire or liquid inside"},
+  {"word":"fund","reading":"/fʌnd/","vn":"tài trợ","meaning":"to provide the money needed for something to happen"},
+  {"word":"proper","reading":"/ˈprɒp.ər/","vn":"đúng đắn / phù hợp","meaning":"correct or suitable, or following the rules or standards"},
+  {"word":"influencer","reading":"/ˈɪn.flu.ən.sər/","vn":"người có tầm ảnh hưởng","meaning":"a person who has many followers on social media and can affect what those people buy or do"},
+  {"word":"clinic","reading":"/ˈklɪn.ɪk/","vn":"phòng khám","meaning":"a place where people go to receive medical treatment or advice, often for a particular type of health problem"}
+];
+// ╔══════════════════════════════════════════════════════╗
+// ║              ✂️ HẾT PHẦN TỪ VỰNG                   ║
+// ╚══════════════════════════════════════════════════════╝
+// ── CONFIG ──────────────────────────────────────────────
+const BATCH_SIZE   = 12;   // số câu mỗi batch (10-15)
+const MCQ_RATIO    = 0.65; // 65% chọn đáp án
+const AUTO_NEXT_MS = 1800; // ms tự chuyển câu
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let allQuiz=[];          // toàn bộ câu đã xáo trộn
+let batches=[];          // [[q,q,...],[q,q,...],...]
+let batchIdx=0;          // batch hiện tại
+let batchLog=[];         // {q, correct, userAnswer} cho batch này
+let batchQueue=[];       // hàng đợi câu trong batch hiện tại
+let bqi=0;               // index trong batchQueue
+let reviewQueue=[];      // hàng đợi ôn tập (các từ sai)
+let reviewIdx=0;
+let isReview=false;      // đang trong mini review?
+let globalCorrect=0, globalWrong=0;
+let answered=false, hintUsed=false;
+let autoTimer=null, currentOpts=[], actx=null;
+
+// ── AUDIO ─────────────────────────────────────────────
+function getCtx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+function playCorrect(){try{const a=getCtx(),g=a.createGain();g.connect(a.destination);g.gain.setValueAtTime(0.26,a.currentTime);[[480,0],[620,.08],[780,.18]].forEach(([f,t])=>{const o=a.createOscillator();o.type='sine';o.frequency.value=f;o.connect(g);o.start(a.currentTime+t);o.stop(a.currentTime+t+.11);});g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.42);}catch(e){}}
+function playWrong(){try{const a=getCtx(),g=a.createGain();g.connect(a.destination);g.gain.setValueAtTime(0.2,a.currentTime);[[200,0],[160,.12]].forEach(([f,t])=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(g);o.start(a.currentTime+t);o.stop(a.currentTime+t+.13);});g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.35);}catch(e){}}
+
+// ── UTILS ─────────────────────────────────────────────
+function sfl(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+// ── BUILD ──────────────────────────────────────────────
+function buildAll(){
+  const n=VOCAB.length;
+  const nMcq=Math.round(n*MCQ_RATIO),nType=n-nMcq;
+  const types=sfl([...Array(nMcq).fill('mcq'),...Array(nType).fill('type')]);
+  allQuiz=sfl([...VOCAB]).map((v,i)=>({...v,qtype:types[i]}));
+  // chia thành batches
+  batches=[];
+  for(let i=0;i<allQuiz.length;i+=BATCH_SIZE){
+    batches.push(allQuiz.slice(i,i+BATCH_SIZE));
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════════════
+function showStart(){
+  const nMcq=Math.round(VOCAB.length*MCQ_RATIO),nType=VOCAB.length-nMcq;
+  const totalBatches=Math.ceil(VOCAB.length/BATCH_SIZE);
+  document.getElementById('card').innerHTML=`
+    <div class="header"><span class="logo">Vocab · Learn v8</span></div>
+    <div class="screen-start">
+      <div class="start-title">Luyện từ vựng</div>
+      <div class="start-sub">
+        ${Math.round(MCQ_RATIO*100)}% chọn đáp án · ${Math.round((1-MCQ_RATIO)*100)}% điền từ<br>
+        ${BATCH_SIZE} câu / phần · ${totalBatches} phần · ôn tập tự động khi sai
+      </div>
+      <div class="start-stats">
+        <div class="stat-box"><div class="stat-num">${VOCAB.length}</div><div class="stat-lbl">từ vựng</div></div>
+        <div class="stat-box"><div class="stat-num">${BATCH_SIZE}</div><div class="stat-lbl">câu / phần</div></div>
+        <div class="stat-box"><div class="stat-num">${totalBatches}</div><div class="stat-lbl">phần</div></div>
+      </div>
+      <button class="btn-start" onclick="startQuiz()">BẮT ĐẦU →</button>
+    </div>`;
+}
+
+function startQuiz(){
+  buildAll();
+  batchIdx=0; globalCorrect=0; globalWrong=0;
+  startBatch(0);
+}
+
+// ── START A BATCH ──────────────────────────────────────
+function startBatch(idx){
+  batchIdx=idx;
+  batchQueue=[...batches[idx]];
+  batchLog=[];
+  bqi=0; isReview=false;
+  renderQ();
+}
+
+// ── AUTO NEXT ──────────────────────────────────────────
+function startAutoNext(isOk){
+  const fill=document.getElementById('auto-fill');if(!fill)return;
+  fill.style.transition='none';fill.style.width='100%';
+  fill.className='auto-fill '+(isOk?'ok':'no');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    fill.style.transition=`width ${AUTO_NEXT_MS}ms linear`;
+    fill.style.width='0%';
+  }));
+  autoTimer=setTimeout(()=>advanceQ(),AUTO_NEXT_MS);
+}
+
+function advanceQ(){
+  if(isReview){
+    reviewIdx++;
+    if(reviewIdx>=reviewQueue.length) showBatchSummaryDone();
+    else renderReviewQ();
+  } else {
+    bqi++;
+    if(bqi>=batchQueue.length) showBatchSummary();
+    else renderQ();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER QUESTION (normal batch)
+// ══════════════════════════════════════════════════════
+function renderQ(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  answered=false; hintUsed=false; currentOpts=[];
+  const q=batchQueue[bqi];
+  const batchPct=(bqi/batchQueue.length)*100;
+  const globalPct=(allQuiz.indexOf(batchQueue[0])/allQuiz.length)*100; // approx global
+  const card=document.getElementById('card');
+
+  const hdr=buildHdr(q, bqi+1, batchQueue.length, false);
+  const scoreStrip=buildScoreStrip();
+
+  if(q.qtype==='mcq'){
+    const wrongPool=sfl(VOCAB.filter(v=>v.word!==q.word));
+    currentOpts=sfl([q,...wrongPool.slice(0,3)]);
+    const correctIdx=currentOpts.findIndex(o=>o.word===q.word);
+    card.innerHTML=hdr+
+      `<div class="q-area">
+        <div class="q-tag mcq">Chọn định nghĩa đúng</div>
+        <div class="word-en">${q.word}</div>
+        <div class="word-vn">${q.vn}</div>
+        <div class="word-ipa">${q.reading}</div>
+      </div>`+
+      `<div class="opts">${currentOpts.map((o,i)=>`<button class="opt" id="opt-${i}" onclick="pickMcq(${i},${correctIdx})">${o.meaning}</button>`).join('')}</div>`+
+      `<div class="correct-reveal" id="reveal"><div class="correct-reveal-label">Đáp án đúng</div><div class="correct-reveal-text" id="reveal-text"></div></div>`+
+      `<div class="feedback-row" id="fb"></div>`+
+      `<div class="auto-bar"><div class="auto-fill" id="auto-fill" style="width:0%"></div></div>`+
+      scoreStrip;
+  } else {
+    card.innerHTML=hdr+
+      `<div class="q-area">
+        <div class="q-tag type">Điền từ tiếng Anh</div>
+        <div class="word-vn">${q.vn}</div>
+        <div class="meaning-display">${q.meaning}</div>
+      </div>`+
+      `<div class="type-wrap">
+        <input class="inp" id="tinp" placeholder="Nhập từ tiếng Anh…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text"/>
+        <div class="type-actions">
+          <button class="btn-hint" id="hbtn" onclick="showHint()">Gợi ý phiên âm</button>
+          <button class="btn-check" onclick="checkType()">KIỂM TRA</button>
+        </div>
+        <div class="type-correct-reveal" id="type-reveal"></div>
+      </div>`+
+      `<div class="feedback-row" id="fb"></div>`+
+      `<div class="auto-bar"><div class="auto-fill" id="auto-fill" style="width:0%"></div></div>`+
+      scoreStrip;
+    document.getElementById('tinp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!answered)checkType();});
+    setTimeout(()=>document.getElementById('tinp')?.focus(),80);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER REVIEW QUESTION (mini ôn tập)
+// ══════════════════════════════════════════════════════
+function renderReviewQ(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  answered=false; hintUsed=false; currentOpts=[];
+  const q=reviewQueue[reviewIdx];
+  const card=document.getElementById('card');
+
+  const hdr=buildHdr(q, reviewIdx+1, reviewQueue.length, true);
+  const scoreStrip=buildScoreStrip();
+
+  if(q.qtype==='mcq'){
+    const wrongPool=sfl(VOCAB.filter(v=>v.word!==q.word));
+    currentOpts=sfl([q,...wrongPool.slice(0,3)]);
+    const correctIdx=currentOpts.findIndex(o=>o.word===q.word);
+    card.innerHTML=hdr+
+      `<div class="q-area">
+        <div class="q-tag review">⟳ Ôn tập</div>
+        <div class="word-en">${q.word}</div>
+        <div class="word-vn">${q.vn}</div>
+        <div class="word-ipa">${q.reading}</div>
+      </div>`+
+      `<div class="opts">${currentOpts.map((o,i)=>`<button class="opt" id="opt-${i}" onclick="pickMcqReview(${i},${correctIdx})">${o.meaning}</button>`).join('')}</div>`+
+      `<div class="correct-reveal" id="reveal"><div class="correct-reveal-label">Đáp án đúng</div><div class="correct-reveal-text" id="reveal-text"></div></div>`+
+      `<div class="feedback-row" id="fb"></div>`+
+      `<div class="auto-bar"><div class="auto-fill" id="auto-fill" style="width:0%"></div></div>`+
+      scoreStrip;
+  } else {
+    card.innerHTML=hdr+
+      `<div class="q-area">
+        <div class="q-tag review">⟳ Ôn tập</div>
+        <div class="word-vn">${q.vn}</div>
+        <div class="meaning-display">${q.meaning}</div>
+      </div>`+
+      `<div class="type-wrap">
+        <input class="inp" id="tinp" placeholder="Nhập từ tiếng Anh…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text"/>
+        <div class="type-actions">
+          <button class="btn-hint" id="hbtn" onclick="showHint()">Gợi ý phiên âm</button>
+          <button class="btn-check" onclick="checkTypeReview()">KIỂM TRA</button>
+        </div>
+        <div class="type-correct-reveal" id="type-reveal"></div>
+      </div>`+
+      `<div class="feedback-row" id="fb"></div>`+
+      `<div class="auto-bar"><div class="auto-fill" id="auto-fill" style="width:0%"></div></div>`+
+      scoreStrip;
+    document.getElementById('tinp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!answered)checkTypeReview();});
+    setTimeout(()=>document.getElementById('tinp')?.focus(),80);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// BATCH SUMMARY
+// ══════════════════════════════════════════════════════
+function showBatchSummary(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  const wrongItems=batchLog.filter(l=>!l.correct);
+  const batchCorrect=batchLog.filter(l=>l.correct).length;
+  const isPerfect=wrongItems.length===0;
+  const isLastBatch=batchIdx===batches.length-1;
+  const card=document.getElementById('card');
+
+  // global progress bar
+  const globalPct=Math.round(((batchIdx+1)/batches.length)*100);
+
+  card.innerHTML=`
+    <div class="header">
+      <span class="logo">Vocab · Learn v8</span>
+      <div class="hdr-right">
+        <span class="batch-pill">Phần ${batchIdx+1} / ${batches.length}</span>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-label"><span>Tiến độ tổng</span><span>${batchIdx+1}/${batches.length} phần</span></div>
+      <div class="prog-track"><div class="prog-fill global" style="width:${globalPct}%"></div></div>
+    </div>
+    <div class="prog-divider"></div>
+    <div class="batch-summary">
+      <div class="bs-header">
+        <div class="bs-badge ${isPerfect?'perfect':'hasWrong'}">${isPerfect?'✓ Hoàn hảo':'⚠ Có từ cần ôn'}</div>
+        <div class="bs-title">Kết quả phần ${batchIdx+1}</div>
+        <div class="bs-score">${batchCorrect}<span style="font-size:1.2rem;color:var(--ink3)"> / ${batchLog.length}</span></div>
+        <div class="bs-sub">${Math.round(batchCorrect/batchLog.length*100)}% chính xác trong phần này</div>
+      </div>
+
+      <div class="bs-list">
+        ${batchLog.map(l=>`
+          <div class="bs-item ${l.correct?'ok':'no'}">
+            <div class="bs-icon">${l.correct?'✓':'✗'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
+                <span class="bs-word">${l.q.word}</span>
+                <span class="bs-ipa">${l.q.reading}</span>
+              </div>
+              <div class="bs-vn">${l.q.vn}</div>
+              ${!l.correct?`<div class="bs-wrong-answer">Bạn trả lời: "${l.userAnswer}"</div>`:''}
+              <div class="bs-meaning">${l.q.meaning}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      ${!isPerfect?`<div class="review-note">Bạn có ${wrongItems.length} từ cần ôn — hãy ôn trước khi tiếp tục!</div>`:''}
+
+      <div class="bs-actions">
+        ${!isPerfect?`<button class="btn-review" onclick="startReview()">⟳ Ôn tập ${wrongItems.length} từ sai trước</button>`:''}
+        <button class="btn-next-batch" id="btn-next" onclick="goNextBatch()" ${!isPerfect?'disabled':''}>
+          ${isLastBatch?'Xem kết quả cuối →':'Tiếp theo → Phần '+(batchIdx+2)}
+        </button>
+      </div>
+    </div>`;
+
+  // scroll to top
+  document.getElementById('card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── kết thúc review → mở khóa nút tiếp theo
+function showBatchSummaryDone(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  const isLastBatch=batchIdx===batches.length-1;
+  // re-render summary nhưng không có nút review, mở khóa next
+  const wrongItems=batchLog.filter(l=>!l.correct);
+  const batchCorrect=batchLog.filter(l=>l.correct).length;
+  const globalPct=Math.round(((batchIdx+1)/batches.length)*100);
+  const card=document.getElementById('card');
+
+  card.innerHTML=`
+    <div class="header">
+      <span class="logo">Vocab · Learn v8</span>
+      <div class="hdr-right"><span class="batch-pill">Phần ${batchIdx+1} / ${batches.length}</span></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-label"><span>Tiến độ tổng</span><span>${batchIdx+1}/${batches.length} phần</span></div>
+      <div class="prog-track"><div class="prog-fill global" style="width:${globalPct}%"></div></div>
+    </div>
+    <div class="prog-divider"></div>
+    <div class="batch-summary">
+      <div class="bs-header">
+        <div class="bs-badge perfect">✓ Đã ôn tập xong</div>
+        <div class="bs-title">Kết quả phần ${batchIdx+1}</div>
+        <div class="bs-score">${batchCorrect}<span style="font-size:1.2rem;color:var(--ink3)"> / ${batchLog.length}</span></div>
+        <div class="bs-sub">${Math.round(batchCorrect/batchLog.length*100)}% chính xác · đã ôn ${wrongItems.length} từ sai</div>
+      </div>
+      <div class="bs-list">
+        ${batchLog.map(l=>`
+          <div class="bs-item ${l.correct?'ok':'no'}">
+            <div class="bs-icon">${l.correct?'✓':'✗'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
+                <span class="bs-word">${l.q.word}</span><span class="bs-ipa">${l.q.reading}</span>
+              </div>
+              <div class="bs-vn">${l.q.vn}</div>
+              <div class="bs-meaning">${l.q.meaning}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="bs-actions">
+        <button class="btn-next-batch" onclick="goNextBatch()">
+          ${isLastBatch?'Xem kết quả cuối →':'Tiếp theo → Phần '+(batchIdx+2)}
+        </button>
+      </div>
+    </div>`;
+
+  document.getElementById('card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── start review mini-quiz ──────────────────────────
+function startReview(){
+  reviewQueue=batchLog.filter(l=>!l.correct).map(l=>l.q);
+  reviewIdx=0; isReview=true;
+  renderReviewQ();
+}
+
+function goNextBatch(){
+  if(batchIdx>=batches.length-1){
+    showFinalResult();
+  } else {
+    startBatch(batchIdx+1);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ANSWER HANDLERS
+// ══════════════════════════════════════════════════════
+function pickMcq(chosenIdx, correctIdx){
+  if(answered)return; answered=true;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  const isOk=chosenIdx===correctIdx;
+  const q=batchQueue[bqi];
+  const chosenWord=currentOpts[chosenIdx].word;
+  document.getElementById('opt-'+chosenIdx).classList.add(isOk?'ok':'no');
+  if(isOk){globalCorrect++;playCorrect();setFb(true,q);}
+  else{
+    globalWrong++;playWrong();
+    document.getElementById('opt-'+correctIdx).classList.add('show-ok');
+    const rev=document.getElementById('reveal');
+    if(rev){document.getElementById('reveal-text').textContent=q.meaning;rev.classList.add('visible');}
+    setFb(false,q);
+  }
+  batchLog.push({q,correct:isOk,userAnswer:isOk?q.word:currentOpts[chosenIdx].word});
+  updateScoreStrip(); startAutoNext(isOk);
+}
+
+function checkType(){
+  if(answered)return; answered=true;
+  const q=batchQueue[bqi];
+  const inp=document.getElementById('tinp'); inp.disabled=true;
+  const val=inp.value.trim();
+  const isOk=val.toLowerCase()===q.word.toLowerCase();
+  if(isOk){globalCorrect++;inp.classList.add('ok');playCorrect();setFb(true,q);}
+  else{
+    globalWrong++;inp.classList.add('no');playWrong();
+    const rev=document.getElementById('type-reveal');
+    if(rev){rev.textContent=`→ ${q.word}  ${q.reading}`;rev.classList.add('visible');}
+    setFb(false,q);
+  }
+  batchLog.push({q,correct:isOk,userAnswer:isOk?q.word:val});
+  updateScoreStrip(); startAutoNext(isOk);
+}
+
+// review handlers (không tính vào batchLog lần nữa)
+function pickMcqReview(chosenIdx, correctIdx){
+  if(answered)return; answered=true;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  const isOk=chosenIdx===correctIdx;
+  const q=reviewQueue[reviewIdx];
+  document.getElementById('opt-'+chosenIdx).classList.add(isOk?'ok':'no');
+  if(!isOk){
+    document.getElementById('opt-'+correctIdx).classList.add('show-ok');
+    const rev=document.getElementById('reveal');
+    if(rev){document.getElementById('reveal-text').textContent=q.meaning;rev.classList.add('visible');}
+  }
+  setFb(isOk,q); startAutoNext(isOk);
+}
+
+function checkTypeReview(){
+  if(answered)return; answered=true;
+  const q=reviewQueue[reviewIdx];
+  const inp=document.getElementById('tinp'); inp.disabled=true;
+  const isOk=inp.value.trim().toLowerCase()===q.word.toLowerCase();
+  if(isOk){inp.classList.add('ok');playCorrect();}
+  else{
+    inp.classList.add('no');playWrong();
+    const rev=document.getElementById('type-reveal');
+    if(rev){rev.textContent=`→ ${q.word}  ${q.reading}`;rev.classList.add('visible');}
+  }
+  setFb(isOk,q); startAutoNext(isOk);
+}
+
+function setFb(ok,q){
+  const fb=document.getElementById('fb');if(!fb)return;
+  fb.className='feedback-row '+(ok?'ok':'no');
+  fb.textContent=ok?`✓ Chính xác!  ${q.word}  ${q.reading}`:`✗ Sai rồi — ghi nhớ nhé!`;
+}
+
+function showHint(){
+  if(hintUsed)return; hintUsed=true;
+  document.getElementById('hbtn').disabled=true;
+  const q=isReview?reviewQueue[reviewIdx]:batchQueue[bqi];
+  const fb=document.getElementById('fb');if(!fb)return;
+  fb.className='feedback-row';fb.textContent=`Phiên âm: ${q.reading}`;
+}
+
+// ══════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════
+function buildHdr(q, cur, total, review){
+  const globalPct=Math.round((batchIdx/batches.length)*100);
+  const batchPct=Math.round(((isReview?reviewIdx:bqi)/total)*100);
+  return `
+    <div class="header">
+      <span class="logo">Vocab · Learn</span>
+      <div class="hdr-right">
+        <span class="q-pill">${cur}/${total}</span>
+        <span class="batch-pill">${review?'Ôn tập':'Phần '+(batchIdx+1)+'/'+batches.length}</span>
+        <div class="score-badges">
+          <span class="badge ok">✓${globalCorrect}</span>
+          <span class="badge no">✗${globalWrong}</span>
+        </div>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-track" style="margin-bottom:3px"><div class="prog-fill global" style="width:${globalPct}%"></div></div>
+      <div class="prog-track"><div class="prog-fill batch" style="width:${batchPct}%"></div></div>
+    </div>
+    <div class="prog-divider"></div>`;
+}
+
+function buildScoreStrip(){
+  const remaining=isReview?(reviewQueue.length-reviewIdx):(batchQueue.length-bqi);
+  return `
+    <div class="score-strip">
+      <div class="sc-item"><span class="sc-dot ok"></span><span class="sc-val">${globalCorrect}</span>&nbsp;đúng</div>
+      <div class="sc-item"><span class="sc-dot no"></span><span class="sc-val">${globalWrong}</span>&nbsp;sai</div>
+      <div class="sc-item"><span class="sc-dot pend"></span><span class="sc-val">${remaining}</span>&nbsp;còn lại</div>
+    </div>`;
+}
+
+function updateScoreStrip(){
+  const strip=document.querySelector('.score-strip');if(!strip)return;
+  const remaining=isReview?(reviewQueue.length-reviewIdx-1):(batchQueue.length-bqi-1);
+  strip.innerHTML=`
+    <div class="sc-item"><span class="sc-dot ok"></span><span class="sc-val">${globalCorrect}</span>&nbsp;đúng</div>
+    <div class="sc-item"><span class="sc-dot no"></span><span class="sc-val">${globalWrong}</span>&nbsp;sai</div>
+    <div class="sc-item"><span class="sc-dot pend"></span><span class="sc-val">${remaining}</span>&nbsp;còn lại</div>`;
+  const badges=document.querySelector('.score-badges');
+  if(badges)badges.innerHTML=`<span class="badge ok">✓${globalCorrect}</span><span class="badge no">✗${globalWrong}</span>`;
+}
+
+// ══════════════════════════════════════════════════════
+// FINAL RESULT
+// ══════════════════════════════════════════════════════
+function showFinalResult(){
+  const total=allQuiz.length;
+  const pct=Math.round(globalCorrect/total*100);
+  const grade=pct>=90?'Xuất sắc! 🎉':pct>=75?'Khá tốt 👍':pct>=55?'Cố lên nhé!':'Cần ôn thêm 📖';
+  // collect all wrong from batchLogs — we need to collect from all batches
+  // batchLog only has current, so track globally
+  const allLogs=allBatchLogs;
+  const uniq=[...new Map(allLogs.filter(l=>!l.correct).map(v=>[v.q.word,v.q])).values()];
+
+  document.getElementById('card').innerHTML=`
+    <div class="header"><span class="logo">Vocab · Learn v8</span><span class="q-pill">Kết quả cuối</span></div>
+    <div class="screen-result">
+      <div class="res-top">
+        <div class="res-score">${globalCorrect}<span style="font-size:1.2rem;color:var(--ink3)"> / ${total}</span></div>
+        <div class="res-pct">${pct}% chính xác</div>
+        <div class="res-grade">${grade}</div>
+        <div class="res-chips">
+          <span class="res-chip">✓ ${globalCorrect} đúng</span>
+          <span class="res-chip">✗ ${globalWrong} sai</span>
+          <span class="res-chip">${batches.length} phần</span>
+        </div>
+      </div>
+      ${uniq.length?`
+        <div class="missed-head">Từ cần ôn thêm (${uniq.length})</div>
+        <div class="missed-list">
+          ${uniq.map(v=>`<div class="mi">
+            <div class="mi-top"><span class="mi-word">${v.word}</span><span class="mi-ipa">${v.reading}</span></div>
+            <div class="mi-vn">${v.vn}</div>
+            <div class="mi-meaning">${v.meaning}</div>
+          </div>`).join('')}
+        </div>`
+      :`<div class="perfect-msg">Không sai từ nào — hoàn hảo!</div>`}
+      <div class="res-actions">
+        <button class="btn-again" onclick="startQuiz()">LÀM LẠI</button>
+        <button class="btn-back" onclick="showStart()">MÀN HÌNH CHÍNH</button>
+      </div>
+    </div>`;
+}
+
+// ── track all logs across batches ───────────────────
+let allBatchLogs=[];
+const _origStartBatch=startBatch;
+// patch startBatch to reset allBatchLogs on first batch
+function startBatch(idx){
+  if(idx===0) allBatchLogs=[];
+  batchIdx=idx;
+  batchQueue=[...batches[idx]];
+  batchLog=[];
+  bqi=0; isReview=false;
+  renderQ();
+}
+// patch showBatchSummary to accumulate logs
+const _origShowBatchSummary=showBatchSummary;
+function showBatchSummary(){
+  allBatchLogs=[...allBatchLogs,...batchLog];
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  const wrongItems=batchLog.filter(l=>!l.correct);
+  const batchCorrect=batchLog.filter(l=>l.correct).length;
+  const isPerfect=wrongItems.length===0;
+  const isLastBatch=batchIdx===batches.length-1;
+  const card=document.getElementById('card');
+  const globalPct=Math.round(((batchIdx+1)/batches.length)*100);
+
+  card.innerHTML=`
+    <div class="header">
+      <span class="logo">Vocab · Learn v8</span>
+      <div class="hdr-right"><span class="batch-pill">Phần ${batchIdx+1} / ${batches.length}</span></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-label"><span>Tiến độ tổng</span><span>${batchIdx+1}/${batches.length} phần</span></div>
+      <div class="prog-track"><div class="prog-fill global" style="width:${globalPct}%"></div></div>
+    </div>
+    <div class="prog-divider"></div>
+    <div class="batch-summary">
+      <div class="bs-header">
+        <div class="bs-badge ${isPerfect?'perfect':'hasWrong'}">${isPerfect?'✓ Hoàn hảo':'⚠ Có từ cần ôn'}</div>
+        <div class="bs-title">Kết quả phần ${batchIdx+1}</div>
+        <div class="bs-score">${batchCorrect}<span style="font-size:1.2rem;color:var(--ink3)"> / ${batchLog.length}</span></div>
+        <div class="bs-sub">${Math.round(batchCorrect/batchLog.length*100)}% chính xác trong phần này</div>
+      </div>
+      <div class="bs-list">
+        ${batchLog.map(l=>`
+          <div class="bs-item ${l.correct?'ok':'no'}">
+            <div class="bs-icon">${l.correct?'✓':'✗'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
+                <span class="bs-word">${l.q.word}</span><span class="bs-ipa">${l.q.reading}</span>
+              </div>
+              <div class="bs-vn">${l.q.vn}</div>
+              ${!l.correct?`<div class="bs-wrong-answer">Bạn trả lời: "${l.userAnswer}"</div>`:''}
+              <div class="bs-meaning">${l.q.meaning}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+      ${!isPerfect?`<div class="review-note">Bạn có ${wrongItems.length} từ cần ôn — hãy ôn trước khi tiếp tục!</div>`:''}
+      <div class="bs-actions">
+        ${!isPerfect?`<button class="btn-review" onclick="startReview()">⟳ Ôn tập ${wrongItems.length} từ sai trước</button>`:''}
+        <button class="btn-next-batch" id="btn-next" onclick="goNextBatch()" ${!isPerfect?'disabled':''}>
+          ${isLastBatch?'Xem kết quả cuối →':'Tiếp theo → Phần '+(batchIdx+2)}
+        </button>
+      </div>
+    </div>`;
+
+  document.getElementById('card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+showStart();
+</script>
+</body>
+</html>
